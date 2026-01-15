@@ -1,11 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using StudyDeck.Application.Interfaces;
 using StudyDeck.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace StudyDeck.Infrastructure.Data
 {
@@ -17,14 +12,17 @@ namespace StudyDeck.Infrastructure.Data
 
         public async Task<bool> ExistsByEmailAsync(string email)
         {
-            return await _context.Users
-                .AnyAsync(u => u.Email.ToLower() == email.ToLower());
+            return await _dbSet.AnyAsync(u => u.Email.ToLower() == email.ToLower());
         }
 
-        public async Task<User?> GetByEmailAsync(string email)
+        public async Task<User?> GetByPredicate(Predicate<User> predicate)
         {
-            return await _context.Users
-                .FirstOrDefaultAsync(u => u.Email.ToLower() == email.ToLower());
+            return await _dbSet.FirstOrDefaultAsync(u => predicate(u));           
+        }
+
+        public async Task<User?> GetByIdWithDecksAsync(Guid userId)
+        {
+            return await _dbSet.Where(u => u.Id == userId).Include(u => u.Decks).FirstAsync();
         }
     }
 }

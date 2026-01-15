@@ -15,15 +15,10 @@ namespace StudyDeck.Infrastructure.Data
             _dbSet = _context.Set<T>();
         }
 
-        public virtual async Task AddAsync(T     entity, CancellationToken cancellationToken = default)
+        public virtual async Task AddAsync(T entity, CancellationToken cancellationToken = default)
         {
             await _dbSet.AddAsync(entity, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
-        }
-
-        public virtual async Task<T?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-        {
-            return await _dbSet.FindAsync(new object[] { id }, cancellationToken);
         }
 
         public virtual async Task<IEnumerable<T>> ListAsync(CancellationToken cancellationToken = default)
