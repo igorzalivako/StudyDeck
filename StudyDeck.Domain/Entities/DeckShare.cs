@@ -14,7 +14,7 @@ namespace StudyDeck.Domain.Entities
 
         public Guid SharedWithUserId { get; private set; }
 
-        public DeckPermission Permission { get; private set; } = DeckPermission.Read;
+        public DeckPermission Permission { get; set; } = DeckPermission.Read;
 
         // Навигация
         public Deck? Deck { get; private set; }

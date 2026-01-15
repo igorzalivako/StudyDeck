@@ -10,7 +10,7 @@ namespace StudyDeck.Domain.Entities
     {
         public Guid Id { get; private set; } = Guid.NewGuid();
 
-        public Guid DeckId { get; private set; }
+        public Guid DeckId { get; set; }
 
         public string FrontText { get; private set; }
 
@@ -20,7 +20,7 @@ namespace StudyDeck.Domain.Entities
 
         public string? MediaUrl { get; private set; }
 
-        public CardDifficulty Difficulty { get; private set; } = CardDifficulty.Normal;
+        public CardDifficulty Difficulty { get; set; } = CardDifficulty.Normal;
 
         public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
 

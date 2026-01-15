@@ -8,21 +8,21 @@ namespace StudyDeck.Domain.Entities
 {
     public class Review
     {
-        public Guid Id { get; private set; } = Guid.NewGuid();
+        public Guid Id { get; set; } = Guid.NewGuid();
 
-        public Guid UserId { get; private set; }
+        public Guid UserId { get; set; }
 
-        public Guid CardId { get; private set; }
+        public Guid CardId { get; set; }
 
-        public DateTime? LastReviewedAt { get; private set; }
+        public DateTime? LastReviewedAt { get; set; }
 
-        public DateTime NextReviewAt { get; private set; } = DateTime.UtcNow;
+        public DateTime NextReviewAt { get; set; } = DateTime.UtcNow;
 
-        public int Repetitions { get; private set; } = 0;
+        public int Repetitions { get; set; } = 0;
 
-        public double EaseFactor { get; private set; } = 2.5; // SM-2 default
+        public double EaseFactor { get; set; } = 2.5; // SM-2 default
 
-        public int IntervalDays { get; private set; } = 0;
+        public int IntervalDays { get; set; } = 0;
 
         // Navigation
         public User? User { get; private set; }
