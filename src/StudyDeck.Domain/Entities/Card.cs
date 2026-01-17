@@ -8,7 +8,7 @@ namespace StudyDeck.Domain.Entities
 {
     public class Card
     {
-        public Guid Id { get; private set; } = Guid.NewGuid();
+        public Guid Id { get; set; } = Guid.NewGuid();
 
         public Guid DeckId { get; set; }
 
