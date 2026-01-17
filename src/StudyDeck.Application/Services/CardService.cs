@@ -13,13 +13,16 @@ namespace StudyDeck.Application.Services
     {
         private readonly ICardRepository _cardRepository;
         private readonly IDeckRepository _deckRepository;
+        private readonly IPermissionCheckService _permissionCheckService;
 
         public CardService(
             ICardRepository cardRepository,
-            IDeckRepository deckRepository)
+            IDeckRepository deckRepository,
+            IPermissionCheckService permissionCheckService)
         {
             _cardRepository = cardRepository;
             _deckRepository = deckRepository;
+            _permissionCheckService = permissionCheckService;
         }
 
         public async Task<Card> CreateCardAsync(
@@ -31,11 +34,15 @@ namespace StudyDeck.Application.Services
             string? mediaUrl = null
             )
         {
-            var deck = await _deckRepository.GetByIdWithCardsAsync(deckId);
-            if (deck == null)
-                throw new DeckNotFoundException($"Deck with id {deckId} not found");
+            _ = await _deckRepository.GetByIdWithCardsAsync(deckId)
+                ?? throw new DeckNotFoundException($"Deck with id {deckId} not found");
 
-            // TODO: проверить, что пользователь может редактировать колоду
+            bool canUserEditDeck = await _permissionCheckService.HasAccessAsync(deckId, userId, DeckPermission.Edit);
+
+            if (!canUserEditDeck)
+            {
+                throw new UnauthorizedAccessException($"User {userId} cannot edit deck {deckId}");
+            }
 
             var card = new Card(deckId, frontText, backText, example, mediaUrl);
 
@@ -54,13 +61,15 @@ namespace StudyDeck.Application.Services
             CardDifficulty difficulty = CardDifficulty.Normal
             )
         {
-            var card = await _cardRepository.GetByIdWithDeckAsync(cardId);
-            if (card == null)
-            {
-                throw new CardNotFoundException($"Card with id {cardId} not found");
-            }
+            Card? card = await _cardRepository.GetByIdWithDeckAsync(cardId) 
+                ?? throw new CardNotFoundException($"Card with id {cardId} not found");
 
-            // TODO: убедиться, что пользователь может редактировать колоду
+            bool canUserEditDeck = await _permissionCheckService.HasAccessAsync(card.DeckId, userId, DeckPermission.Edit);
+
+            if (!canUserEditDeck)
+            {
+                throw new UnauthorizedAccessException($"User {userId} cannot edit deck {card.DeckId}");
+            }
 
             card.UpdateContent(frontText, backText, example, mediaUrl, difficulty);
 
@@ -71,15 +80,16 @@ namespace StudyDeck.Application.Services
 
         public async Task DeleteCardAsync(Guid cardId, Guid userId = default)
         {
-            var card = await _cardRepository.GetByIdWithDeckAsync(cardId);
-            if (card == null)
+            Card card = await _cardRepository.GetByIdWithDeckAsync(cardId) 
+                ?? throw new CardNotFoundException($"Card with id {cardId} not found");
+            
+            bool canUserEditDeck = await _permissionCheckService.HasAccessAsync(card.DeckId, userId, DeckPermission.Edit);
+
+            if (!canUserEditDeck)
             {
-                throw new CardNotFoundException($"Card with id {cardId} not found");
+                throw new UnauthorizedAccessException($"User {userId} cannot edit deck {card.DeckId}");
             }
 
-            // TODO: убедиться, что пользователь может редактировать колоду
-
-            // 2. Удаление
             await _cardRepository.RemoveAsync(card);
         }
 
@@ -87,45 +97,71 @@ namespace StudyDeck.Application.Services
         {
             var card = await _cardRepository.GetByIdWithDeckAsync(cardId);
 
-            if (card == null) return null;
+            if (card == null)
+            {
+                return null;
+            }
 
-            // TODO: убедиться, что пользователь может редактировать колоду
+            bool canUserReadDeck = await _permissionCheckService.HasAccessAsync(card.DeckId, userId, DeckPermission.Read);
+
+            if (!canUserReadDeck)
+            {
+                throw new UnauthorizedAccessException($"User {userId} cannot access deck {card.DeckId}");
+            }
 
             return card;
         }
 
         public async Task<IEnumerable<Card>> GetCardsByDeckAsync(Guid deckId, Guid userId = default)
         {
-            // TODO: убедиться, что пользователь может редактировать колоду
+            bool canUserReadDeck = await _permissionCheckService.HasAccessAsync(deckId, userId, DeckPermission.Read);
+
+            if (!canUserReadDeck)
+            {
+                throw new UnauthorizedAccessException($"User {userId} cannot access deck {deckId}");
+            }
 
             return await _cardRepository.GetByDeckIdAsync(deckId);
         }
 
         public async Task MoveCardToDeckAsync(Guid cardId, Guid targetDeckId, Guid userId)
         {
-            var card = await _cardRepository.GetByIdWithDeckAsync(cardId);
-            if (card == null)
-                throw new CardNotFoundException($"Card with id {cardId} not found");
+            var card = await _cardRepository.GetByIdWithDeckAsync(cardId) 
+                ?? throw new CardNotFoundException($"Card with id {cardId} not found");
 
-            // TODO: убедиться, что пользователь может редактировать колоду (исходную и целевую)
+            bool canUserEditDeck = await _permissionCheckService.HasAccessAsync(card.DeckId, userId, DeckPermission.Edit);
 
-            // 3. Проверка что целевая колода существует
-            var targetDeck = await _deckRepository.GetByIdAsync(targetDeckId);
-            if (targetDeck == null)
-                throw new DeckNotFoundException($"Target deck with id {targetDeckId} not found");
+            if (!canUserEditDeck)
+            {
+                throw new UnauthorizedAccessException($"User {userId} cannot edit deck {card.DeckId}");
+            }
 
-            // 4. Перемещение
+            bool canUserEditTargetDeck = await _permissionCheckService.HasAccessAsync(targetDeckId, userId, DeckPermission.Edit);
+
+            if (!canUserEditTargetDeck)
+            {
+                throw new UnauthorizedAccessException($"User {userId} cannot edit deck {targetDeckId}");
+            }
+
+            _ = await _deckRepository.GetByIdAsync(targetDeckId)
+                ?? throw new DeckNotFoundException($"Target deck with id {targetDeckId} not found");
+
             card.DeckId = targetDeckId;
 
-            // 5. Сохранение
             await _cardRepository.UpdateAsync(card);
         }
 
         public async Task ChangeCardDifficultyAsync(Guid cardId, CardDifficulty difficulty, Guid userId = default)
         {
-            var card = await GetCardByIdAsync(cardId, userId);
-            if (card == null)
-                throw new CardNotFoundException($"Card with id {cardId} not found");
+            var card = await GetCardByIdAsync(cardId, userId) 
+                ?? throw new CardNotFoundException($"Card with id {cardId} not found");
+
+            bool canUserEditDeck = await _permissionCheckService.HasAccessAsync(card.DeckId, userId, DeckPermission.Edit);
+
+            if (!canUserEditDeck)
+            {
+                throw new UnauthorizedAccessException($"User {userId} cannot edit deck {card.DeckId}");
+            }
 
             card.Difficulty = difficulty;
 
@@ -134,11 +170,17 @@ namespace StudyDeck.Application.Services
 
         public async Task<IEnumerable<Card>> SearchCardsInDeckAsync(Guid deckId, string searchTerm, Guid userId = default)
         {
-            // TODO: убедиться, что пользователь может просматривать колоду (исходную и целевую)
 
             if (string.IsNullOrWhiteSpace(searchTerm))
             {
                 return await GetCardsByDeckAsync(deckId, userId);
+            }
+
+            bool canUserReadDeck = await _permissionCheckService.HasAccessAsync(deckId, userId, DeckPermission.Read);
+
+            if (!canUserReadDeck)
+            {
+                throw new UnauthorizedAccessException($"User {userId} cannot edit deck {deckId}");
             }
 
             return await SearchCardsInDeckAsync(deckId, searchTerm, userId);
@@ -146,7 +188,12 @@ namespace StudyDeck.Application.Services
 
         public async Task<int> GetCardCountInDeckAsync(Guid deckId, Guid userId = default)
         {
-            // TODO: убедиться, что пользователь может просматривать колоду
+            bool canUserReadDeck = await _permissionCheckService.HasAccessAsync(deckId, userId, DeckPermission.Read);
+
+            if (!canUserReadDeck)
+            {
+                throw new UnauthorizedAccessException($"User {userId} cannot edit deck {deckId}");
+            }
 
             return await _deckRepository.GetCardsCountAsync(deckId);
         }

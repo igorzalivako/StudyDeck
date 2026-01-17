@@ -8,12 +8,14 @@ namespace StudyDeck.Application.Services
         private readonly IDeckRepository _deckRepository;
         private readonly IUserRepository _userRepository;
         private readonly IDeckShareRepository _deckShareRepository;
+        private readonly IPermissionCheckService _permissionCheckService;
 
-        public ShareService(IDeckRepository deckRepository, IUserRepository userRepository, IDeckShareRepository deckSharedRepository)
+        public ShareService(IDeckRepository deckRepository, IUserRepository userRepository, IDeckShareRepository deckSharedRepository, IPermissionCheckService permissionCheckService)
         {
             _deckRepository = deckRepository;
             _userRepository = userRepository;
             _deckShareRepository = deckSharedRepository;
+            _permissionCheckService = permissionCheckService;
         }
 
         public async Task ShareDeckWithUserAsync(Guid deckId, Guid targetUserId, DeckPermission permission, Guid ownerId)
@@ -123,20 +125,20 @@ namespace StudyDeck.Application.Services
                 return true;
             }
 
-            return await HasAccessAsync(deckId, userId, DeckPermission.Read);
+            return await _permissionCheckService.HasAccessAsync(deckId, userId, DeckPermission.Read);
         }
 
         public async Task<bool> CanUserEditDeckAsync(Guid deckId, Guid userId)
         {
-            // 1. Получаем колоду
             var deck = await _deckRepository.GetByIdAsync(deckId);
-            if (deck == null) return false;
-
-            // 2. Если пользователь - владелец
+            if (deck == null)
+            {
+                return false;
+            }
+            
             if (deck.OwnerId == userId) return true;
 
-            // 3. Проверяем, есть ли права на редактирование через шаринг
-            return await HasAccessAsync(deckId, userId, DeckPermission.Edit);
+            return await _permissionCheckService.HasAccessAsync(deckId, userId, DeckPermission.Edit);
         }
 
         public async Task<IEnumerable<DeckShare>> GetDeckSharesAsync(Guid deckId, Guid userId)
@@ -159,18 +161,6 @@ namespace StudyDeck.Application.Services
         public async Task<DeckShare?> GetShareInfoAsync(Guid deckId, Guid targetUserId)
         {
             return await _deckShareRepository.GetFirstByPredicate(ds => ds.DeckId == deckId && ds.SharedWithUserId == targetUserId);
-        }
-
-        private async Task<bool> HasAccessAsync(Guid deckId, Guid userId, DeckPermission? minPermission = null)
-        {
-            return await _deckShareRepository.ExistsAny(ds => HasUserAccessToDeck(ds, deckId, userId, minPermission));
-        }
-
-        private bool HasUserAccessToDeck(DeckShare deckShare, Guid deckId, Guid userId, DeckPermission? minPermission = null)
-        {
-            return deckShare.DeckId == deckId
-                && deckShare.SharedWithUserId == userId
-                && (minPermission == null || deckShare.Permission >= minPermission.Value);
         }
     }
 }

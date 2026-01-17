@@ -7,21 +7,19 @@ namespace StudyDeck.Application.Services
     {
         private readonly IDeckRepository _deckRepository;
         private readonly IUserRepository _userRepository;
+        private readonly IPermissionCheckService _permissionCheckService;
 
-        public DeckService(IDeckRepository deckRepository, IUserRepository userRepository)
+        public DeckService(IDeckRepository deckRepository, IUserRepository userRepository, IPermissionCheckService permissionCheckService)
         {
             _deckRepository = deckRepository;
             _userRepository = userRepository;
+            _permissionCheckService = permissionCheckService;
         }
 
         public async Task<Deck> CreateDeckAsync(string title, string? description, bool isPublic, Guid userId)
         {
-            var user = await _userRepository.GetByIdWithDecksAsync(userId);
-            if (user == null)
-            {
-                throw new ArgumentException($"User with id {userId} not found", nameof(userId));
-            }
-
+            var user = await _userRepository.GetByIdWithDecksAsync(userId) 
+                ?? throw new ArgumentException($"User with id {userId} not found", nameof(userId));
             var deck = new Deck(userId, title, description, isPublic);
 
             await _deckRepository.AddAsync(deck);
@@ -122,11 +120,10 @@ namespace StudyDeck.Application.Services
                 return true;
             }
 
-            // TODO: Реализовать при добавлении ShareService
-            // var hasShare = await _shareRepository.HasAccessAsync(deckId, userId);
-            // return hasShare;
+            
+            var hasShare = await _permissionCheckService.HasAccessAsync(deck.Id, userId);
+            return hasShare;
 
-            return false;
         }
 
         private void ValidatePaginationParameters(int page, int pageSize)
