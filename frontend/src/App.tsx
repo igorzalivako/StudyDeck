@@ -6,6 +6,7 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { AuthProvider } from './context/AuthContext';
 import { Layout } from './components/layout/Layout';
+import { RegistrationLayout } from './components/layout/RegistrationLayout'
 import { PrivateRoute } from './components/common/PrivateRoute';
 import {
   Login,
@@ -15,6 +16,8 @@ import {
   DeckDetail,
   Study,
   Settings,
+  StudySession,
+  Shared
 } from './pages';
 
 const theme = createTheme({
@@ -49,17 +52,18 @@ const App: React.FC = () => {
           <Router>
             <Routes>
               {/* Public routes */}
-              <Route path="/login" element={<Login />} />
+              <Route path="/login" element={<RegistrationLayout><Login /></RegistrationLayout>} />
               <Route path="/register" element={<Register />} />
               
               {/* Protected routes */}
               <Route path="/" element={<PrivateRoute><Layout><Dashboard /></Layout></PrivateRoute>} />
+              <Route path="/decks/new" element={<PrivateRoute><Layout><Decks createNew={true}></Decks></Layout></PrivateRoute>}></Route>
+              <Route path="/decks/:deckId/study" element={<PrivateRoute><Layout><StudySession /></Layout></PrivateRoute>} />
               <Route path="/decks" element={<PrivateRoute><Layout><Decks /></Layout></PrivateRoute>} />
               <Route path="/decks/:id" element={<PrivateRoute><Layout><DeckDetail /></Layout></PrivateRoute>} />
-              <Route path="/decks/:deckId/study" element={<PrivateRoute><Layout><Study /></Layout></PrivateRoute>} />
               <Route path="/study" element={<PrivateRoute><Layout><Study /></Layout></PrivateRoute>} />
               <Route path="/settings" element={<PrivateRoute><Layout><Settings /></Layout></PrivateRoute>} />
-              
+              <Route path="/shared" element={<PrivateRoute><Layout><Shared></Shared></Layout></PrivateRoute>}></Route>
               {/* Redirect to home for unknown routes */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

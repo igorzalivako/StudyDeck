@@ -13,7 +13,6 @@ import DashboardIcon from '@mui/icons-material/Dashboard';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import SchoolIcon from '@mui/icons-material/School';
 import ShareIcon from '@mui/icons-material/Share';
-import SettingsIcon from '@mui/icons-material/Settings';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 const drawerWidth = 240;
@@ -28,7 +27,7 @@ const menuItems = [
   { text: 'My Decks', icon: <LibraryBooksIcon />, path: '/decks' },
   { text: 'Study', icon: <SchoolIcon />, path: '/study' },
   { text: 'Shared', icon: <ShareIcon />, path: '/shared' },
-  { text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
+  //{ text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {

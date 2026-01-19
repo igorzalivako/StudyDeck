@@ -1,160 +1,131 @@
-import React, { useState } from 'react';
+// src/components/shares/SharedDecksList.tsx
+import React from 'react';
 import {
   Box,
-  Paper,
+  Card,
+  CardContent,
   Typography,
-  IconButton,
+  Button,
   Chip,
-  Menu,
-  MenuItem,
+  LinearProgress,
   Alert,
   CircularProgress,
 } from '@mui/material';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import type { DeckShare } from '../../types';
-import { DeckPermission } from '../../types';
-import { ConfirmDialog } from '../common/ConfirmDialog';
+import SchoolIcon from '@mui/icons-material/School';
+import PersonIcon from '@mui/icons-material/Person';
+import { Link } from 'react-router-dom';
+import type { Deck } from '../../types';
 
-interface ShareListProps {
-  shares: DeckShare[];
+interface SharedDecksListProps {
+  decks: Deck[];
   loading?: boolean;
-  onEditPermission?: (shareId: string, newPermission: DeckPermission) => void;
-  onRemoveShare?: (shareId: string) => void;
+  error?: string;
 }
 
-export const ShareList: React.FC<ShareListProps> = ({
-  shares,
+export const SharedList: React.FC<SharedDecksListProps> = ({
+  decks,
   loading = false,
-  onEditPermission,
-  onRemoveShare,
+  error,
 }) => {
-  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [selectedShare, setSelectedShare] = useState<DeckShare | null>(null);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-
-  const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, share: DeckShare) => {
-    setAnchorEl(event.currentTarget);
-    setSelectedShare(share);
-  };
-
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-    setSelectedShare(null);
-  };
-
-  const getPermissionLabel = (permission: DeckPermission) => {
-    switch (permission) {
-      case DeckPermission.Read: return 'Read only';
-      case DeckPermission.Edit: return 'Can edit';
-      case DeckPermission.Owner: return 'Owner';
-      default: return 'Unknown';
-    }
-  };
-
-  const getPermissionColor = (permission: DeckPermission) => {
-    switch (permission) {
-      case DeckPermission.Read: return 'default';
-      case DeckPermission.Edit: return 'primary';
-      case DeckPermission.Owner: return 'success';
-      default: return 'default';
-    }
-  };
-
-  const handleEditPermission = (newPermission: DeckPermission) => {
-    if (selectedShare && onEditPermission) {
-      onEditPermission(selectedShare.id, newPermission);
-    }
-    handleMenuClose();
-  };
-
-  const handleRemoveShare = () => {
-    if (selectedShare && onRemoveShare) {
-      onRemoveShare(selectedShare.id);
-    }
-    setDeleteConfirmOpen(false);
-    handleMenuClose();
-  };
-
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
         <CircularProgress />
       </Box>
     );
   }
 
-  if (shares.length === 0) {
+  if (error) {
+    return (
+      <Alert severity="error" sx={{ mb: 3 }}>
+        {error}
+      </Alert>
+    );
+  }
+
+  if (decks.length === 0) {
     return (
       <Alert severity="info">
-        This deck is not shared with anyone yet.
+        No decks have been shared with you yet.
       </Alert>
     );
   }
 
   return (
     <Box>
-      {shares.map((share) => (
-        <Paper
-          key={share.id}
+      {decks.map((deck) => (
+        <Card
+          key={deck.id}
           sx={{
-            p: 2,
             mb: 2,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            transition: 'transform 0.2s',
+            '&:hover': {
+              transform: 'translateY(-2px)',
+            },
           }}
         >
-          <Box>
-            <Typography variant="body1" fontWeight="medium">
-              User ID: {share.sharedWithUserId}
-            </Typography>
-            <Chip
-              label={getPermissionLabel(share.permission)}
-              color={getPermissionColor(share.permission)}
-              size="small"
-              sx={{ mt: 1 }}
-            />
-          </Box>
+          <CardContent>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+              <Typography variant="h6" component="h2">
+                {deck.title}
+              </Typography>
+              <Chip
+                icon={<PersonIcon />}
+                label="Shared with you"
+                size="small"
+                color="primary"
+                variant="outlined"
+              />
+            </Box>
+            
+            {deck.description && (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ mb: 2 }}
+              >
+                {deck.description}
+              </Typography>
+            )}
+            
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+              <Typography variant="body2" color="text.secondary">
+                {deck.cardCount} cards
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Owner: {deck.ownerId?.substring(0, 8)}...
+              </Typography>
+            </Box>
+            
+            <Box sx={{ mt: 2 }}>
+              <LinearProgress
+                variant="determinate"
+                value={deck.cardCount > 0 ? 50 : 0}
+              />
+            </Box>
+          </CardContent>
           
-          <Box>
-            <IconButton
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 2, pt: 0 }}>
+            <Button
               size="small"
-              onClick={(e) => handleMenuOpen(e, share)}
+              component={Link}
+              to={`/decks/${deck.id}/study`}
+              startIcon={<SchoolIcon />}
+              sx={{ mr: 1 }}
             >
-              <MoreVertIcon />
-            </IconButton>
+              Study
+            </Button>
+            <Button
+              size="small"
+              component={Link}
+              to={`/decks/${deck.id}`}
+              variant="outlined"
+            >
+              View Details
+            </Button>
           </Box>
-        </Paper>
+        </Card>
       ))}
-
-      <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleMenuClose}
-      >
-        <MenuItem onClick={() => handleEditPermission(DeckPermission.Read)}>
-          <EditIcon sx={{ mr: 1 }} fontSize="small" />
-          Set to Read only
-        </MenuItem>
-        <MenuItem onClick={() => handleEditPermission(DeckPermission.Edit)}>
-          <EditIcon sx={{ mr: 1 }} fontSize="small" />
-          Set to Can edit
-        </MenuItem>
-        <MenuItem onClick={() => setDeleteConfirmOpen(true)}>
-          <DeleteIcon sx={{ mr: 1 }} fontSize="small" />
-          Remove access
-        </MenuItem>
-      </Menu>
-
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        title="Remove Access"
-        message="Are you sure you want to remove access for this user?"
-        onConfirm={handleRemoveShare}
-        onCancel={() => setDeleteConfirmOpen(false)}
-      />
     </Box>
   );
 };

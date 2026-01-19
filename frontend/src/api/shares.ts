@@ -4,7 +4,8 @@ import type {
   ShareDeckRequest, 
   UpdatePermissionRequest,
   AccessCheckResponse,
-  ApiResponse 
+  ApiResponse, 
+  Deck
 } from '../types';
 
 export const sharesApi = {
@@ -28,4 +29,7 @@ export const sharesApi = {
   
   checkAccess: (deckId: string) =>
     apiClient.get<ApiResponse<AccessCheckResponse>>(`/decks/${deckId}/shares/check-access`),
+  
+  getSharedWithMe: () =>
+    apiClient.get<ApiResponse<Deck[]>>('/shares/me'),
 };
