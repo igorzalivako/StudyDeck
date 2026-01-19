@@ -7,6 +7,7 @@ using StudyDeck.Application.Interfaces;
 using StudyDeck.Domain.Entities;
 using System.Security.Cryptography;
 using StudyDeck.Application.DTOs;
+using System.Linq;
 
 namespace StudyDeck.Infrastructure.Identity
 {
@@ -43,7 +44,6 @@ namespace StudyDeck.Infrastructure.Identity
             };
         }
 
-        // 1. Генерация новой пары токенов
         public Task<AuthResponse> GenerateTokensAsync(User user)
         {
             string? accessToken = GenerateAccessToken(user);
@@ -52,10 +52,8 @@ namespace StudyDeck.Infrastructure.Identity
             return Task.FromResult(new AuthResponse(accessToken, _jwtOptions.AccessTokenExpiryMinutes * 60, refreshToken));
         }
 
-        // 2. Обновление токенов по Refresh Token
         public async Task<AuthResponse> RefreshTokensAsync(string accessToken, string refreshToken)
         {
-            // Валидируем старый Access Token (без проверки срока)
             ClaimsPrincipal expiredTokenPrincipal = GetPrincipalFromExpiredToken(accessToken) ?? throw new SecurityTokenException("Invalid access token");
             string? userId = expiredTokenPrincipal.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId))
@@ -63,28 +61,23 @@ namespace StudyDeck.Infrastructure.Identity
                 throw new SecurityTokenException("Invalid token claims");
             }
 
-            // Валидируем Refresh Token
             ClaimsPrincipal refreshTokenPrincipal = ValidateRefreshToken(refreshToken) ?? throw new SecurityTokenException("Invalid refresh token");
             string? refreshTokenUserId = refreshTokenPrincipal.FindFirstValue(ClaimTypes.NameIdentifier);
             string? refreshTokenVersion = refreshTokenPrincipal.FindFirstValue("token_version");
             string? refreshTokenJti = refreshTokenPrincipal.FindFirstValue(JwtRegisteredClaimNames.Jti);
 
-            // Проверяем соответствие токенов
             if (userId != refreshTokenUserId)
             {
                 throw new SecurityTokenException("Token mismatch");
             }
 
-            // Проверяем пользователя и версию токена
             var user = await _userRepository.GetByPredicate(u => u.Id == Guid.Parse(userId)) ?? throw new SecurityTokenException("User not found");
             if (user.TokenVersion.ToString() != refreshTokenVersion)
                 throw new SecurityTokenException("Token revoked");
 
-            // Всё ок - генерируем новую пару
             return await GenerateTokensAsync(user);
         }
 
-        // 3. Валидация Access Token (для middleware)
         public ClaimsPrincipal? ValidateAccessToken(string token)
         {
             try
@@ -98,7 +91,6 @@ namespace StudyDeck.Infrastructure.Identity
             }
         }
 
-        // 4. Отзыв ВСЕХ токенов пользователя
         public async Task RevokeAllTokensForUserAsync(Guid userId)
         {
             var user = await _userRepository.GetByPredicate(u => u.Id == userId);
@@ -109,7 +101,6 @@ namespace StudyDeck.Infrastructure.Identity
             }
         }
 
-        // 5. Проверка валидности Refresh Token
         public async Task<bool> IsRefreshTokenValidAsync(Guid userId, string refreshToken)
         {
             try
@@ -150,7 +141,6 @@ namespace StudyDeck.Infrastructure.Identity
                 new(JwtRegisteredClaimNames.Iat, new DateTimeOffset(DateTime.UtcNow).ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64)
             };
 
-            // Добавляем роли
             foreach (var role in user.Roles)
             {
                 claims.Add(new Claim(ClaimTypes.Role, role.ToString()));
@@ -177,10 +167,10 @@ namespace StudyDeck.Infrastructure.Identity
             var claims = new List<Claim>
             {
                 new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim("token_version", user.TokenVersion.ToString()), // Ключевое поле!
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-                new Claim(JwtRegisteredClaimNames.Typ, "refresh"),
-                new Claim(JwtRegisteredClaimNames.Iat,
+                new("token_version", user.TokenVersion.ToString()),
+                new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                new(JwtRegisteredClaimNames.Typ, "refresh"),
+                new(JwtRegisteredClaimNames.Iat,
                     new DateTimeOffset(DateTime.UtcNow).ToUnixTimeSeconds().ToString(),
                     ClaimValueTypes.Integer64)
             };
@@ -206,11 +196,10 @@ namespace StudyDeck.Infrastructure.Identity
                 var tokenHandler = new JwtSecurityTokenHandler();
                 var principal = tokenHandler.ValidateToken(token, _tokenValidationParameters, out var validatedToken);
 
-                // Дополнительная проверка, что это именно Refresh Token
                 if (validatedToken is JwtSecurityToken jwtSecurityToken)
                 {
-                    var typ = jwtSecurityToken.Header.Typ;
-                    if (typ != "refresh")
+                    var typ = jwtSecurityToken.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Typ);
+                    if (typ == null || typ.Value != "refresh")
                     {
                         return null;
                     }
