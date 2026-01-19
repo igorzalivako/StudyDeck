@@ -9,20 +9,22 @@ using StudyDeck.Domain.Entities;
 namespace StudyDeck.API.Controllers
 {
     [ApiController]
-    [Route("api/decks/{deckId}/[controller]")]
+    [Route("api/[controller]")]
     [Authorize]
     public class SharesController : ControllerBase
     {
         private readonly IShareService _shareService;
         private readonly ILogger<SharesController> _logger;
+        private readonly IDeckService _deckService;
 
-        public SharesController(IShareService shareService, ILogger<SharesController> logger)
+        public SharesController(IShareService shareService, ILogger<SharesController> logger, IDeckService deckService)
         {
             _shareService = shareService;
             _logger = logger;
+            _deckService = deckService;
         }
 
-        [HttpPost("users")]
+        [HttpPost("decks/{deckId}/users")]
         public async Task<ActionResult<ApiResponse<object>>> ShareWithUser(
             Guid deckId,
             [FromBody] ShareDeckRequest request)
@@ -54,7 +56,7 @@ namespace StudyDeck.API.Controllers
             }
         }
 
-        [HttpPut("users/{targetUserId}")]
+        [HttpPut("decks/{deckId}/users/{targetUserId}")]
         public async Task<ActionResult<ApiResponse<object>>> UpdatePermission(
             Guid deckId,
             Guid targetUserId,
@@ -91,7 +93,7 @@ namespace StudyDeck.API.Controllers
             }
         }
 
-        [HttpDelete("users/{targetUserId}")]
+        [HttpDelete("decks/{deckId}/users/{targetUserId}")]
         public async Task<ActionResult<ApiResponse<object>>> RemoveShare(Guid deckId, Guid targetUserId)
         {
             try
@@ -116,7 +118,7 @@ namespace StudyDeck.API.Controllers
             }
         }
 
-        [HttpPost("make-public")]
+        [HttpPost("decks/{deckId}/make-public")]
         public async Task<ActionResult<ApiResponse<object>>> MakePublic(Guid deckId)
         {
             try
@@ -137,7 +139,7 @@ namespace StudyDeck.API.Controllers
             }
         }
 
-        [HttpPost("make-private")]
+        [HttpPost("decks/{deckId}/make-private")]
         public async Task<ActionResult<ApiResponse<object>>> MakePrivate(Guid deckId)
         {
             try
@@ -158,7 +160,7 @@ namespace StudyDeck.API.Controllers
             }
         }
 
-        [HttpGet("shared-with")]
+        [HttpGet("decks/{deckId}/shared-with")]
         public async Task<ActionResult<ApiResponse<List<ShareResponse>>>> GetShares(Guid deckId)
         {
             try
@@ -180,7 +182,7 @@ namespace StudyDeck.API.Controllers
             }
         }
 
-        [HttpGet("check-access")]
+        [HttpGet("decks/{deckId}/check-access")]
         public async Task<ActionResult<ApiResponse<AccessCheckResponse>>> CheckAccess(Guid deckId)
         {
             try
@@ -201,6 +203,34 @@ namespace StudyDeck.API.Controllers
             {
                 _logger.LogError(ex, "Error checking access for deck {DeckId}", deckId);
                 return StatusCode(500, ApiResponse<AccessCheckResponse>.Fail("Internal server error"));
+            }
+        }
+
+        [HttpGet("me")]
+        public async Task<ActionResult<ApiResponse<List<DeckResponse>>>> GetSharedWithMe()
+        {
+            try
+            {
+                Guid userId = User.GetUserId();
+                IEnumerable<DeckShare> shares = await _shareService.GetSharedWithMeAsync(userId);
+
+                var deckResponses = new List<DeckResponse>();
+                foreach (var share in shares)
+                {
+                    var deck = await _deckService.GetDeckByIdAsync(share.DeckId, userId);
+                    if (deck != null)
+                    {
+                        var response = DeckResponse.FromEntity(deck);
+                        deckResponses.Add(response);
+                    }
+                }
+
+                return Ok(ApiResponse<List<DeckResponse>>.Ok(deckResponses));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting shared decks for user");
+                return StatusCode(500, ApiResponse<List<DeckResponse>>.Fail("Internal server error"));
             }
         }
     }
