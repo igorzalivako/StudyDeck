@@ -15,7 +15,5 @@ namespace StudyDeck.API.Requests
         public string? Example { get; set; }
 
         public string? MediaUrl { get; set; }
-
-        public CardDifficulty Difficulty { get; set; } = CardDifficulty.Normal;
     }
 }

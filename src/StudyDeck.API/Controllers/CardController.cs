@@ -123,8 +123,7 @@ namespace StudyDeck.API.Controllers
                     request.FrontText,
                     request.BackText,
                     request.Example,
-                    request.MediaUrl,
-                    request.Difficulty
+                    request.MediaUrl
                 );
 
                 return Ok(ApiResponse<CardResponse>.Ok(CardResponse.FromEntity(card), "Card updated successfully"));
