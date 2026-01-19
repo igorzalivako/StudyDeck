@@ -12,6 +12,9 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StudyDeck.API", "src\StudyDeck.API\StudyDeck.API.csproj", "{1936B79F-D7AC-9485-5053-1BE16CB2BE52}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{36D591C7-65C7-A0D1-1CBC-10CDE441BDC8}"
+	ProjectSection(SolutionItems) = preProject
+		src\StudyDeck.API\Dockerfile = src\StudyDeck.API\Dockerfile
+	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "test", "test", "{F482DAD3-D403-4449-B791-81FCB313490D}"
 EndProject

@@ -119,7 +119,7 @@ namespace StudyDeck.Application.Services
         {
             await ValidateDeckAccess(deckId, userId);
 
-            var reviews = await _reviewRepository.GetUserReviewsForDeckAsync(userId, deckId);
+            var reviews = await _reviewRepository.GetDeckCardsWithReviews(userId, deckId);
 
             foreach (var review in reviews)
             {

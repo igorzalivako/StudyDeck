@@ -22,10 +22,17 @@ namespace StudyDeck.Application.Services
 
         public async Task<AuthResponse> RegisterAsync(RegisterRequest request)
         {
-            User existingUser = await _userRepository.GetByPredicate(u => u.Email == request.Email) 
-                ?? throw new ArgumentException("User with this email already exists");
+            User? existingUser = await _userRepository.GetByPredicate(u => u.Email == request.Email);
+
+            if (existingUser != null)
+            {
+                throw new ArgumentException("User with this email already exists");
+            }
 
             var user = new User(request.Email, request.DisplayName, new List<User.Role> { User.Role.User });
+
+            string passwordHash = _passwordHasher.HashPassword(request.Password);
+            user.PasswordHash = passwordHash;
 
             await _userRepository.AddAsync(user);
 
