@@ -1,11 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using StudyDeck.Application.Interfaces;
 using StudyDeck.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace StudyDeck.Infrastructure.Data
 {
@@ -43,6 +38,7 @@ namespace StudyDeck.Infrastructure.Data
                 .Where(d => d.IsPublic)
                 .Include(d => d.Owner) 
                 .Include(d => d.Tags)
+                .Include(d => d.Cards)
                 .OrderByDescending(d => d.CreatedAt) 
                 .Skip(skip)
                 .Take(pageSize)
@@ -71,6 +67,7 @@ namespace StudyDeck.Infrastructure.Data
             return await _context.Decks
                 .Where(d => d.OwnerId == userId)
                 .Include(d => d.Tags)
+                .Include(d => d.Cards)
                 .OrderByDescending(d => d.CreatedAt) 
                 .Skip(skip)
                 .Take(pageSize)

@@ -1,4 +1,5 @@
 ﻿using StudyDeck.Domain.Entities;
+using System.Linq.Expressions;
 
 namespace StudyDeck.Application.Interfaces
 {
@@ -9,6 +10,6 @@ namespace StudyDeck.Application.Interfaces
 
         Task<User?> GetByIdWithDecksAsync(Guid userId);
 
-        Task<User?> GetByPredicate(Predicate<User> predicate);
+        Task<User?> GetByPredicate(Expression<Func<User, bool>> predicate);
     }
 }

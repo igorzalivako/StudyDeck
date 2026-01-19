@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -9,12 +10,12 @@ namespace StudyDeck.Application.Interfaces
 {
     public interface IDeckShareRepository : IRepository<DeckShare>
     {
-        Task<DeckShare?> GetFirstByPredicate(Predicate<DeckShare> predicate);
+        Task<DeckShare?> GetFirstByPredicate(Expression<Func<DeckShare, bool>> predicate);
 
-        Task<IEnumerable<DeckShare>> GetAllByPredicate(Predicate<DeckShare> predicate);
+        Task<IEnumerable<DeckShare>> GetAllByPredicate(Expression<Func<DeckShare, bool>> predicate);
 
-        Task DeleteByPredicate(Predicate<DeckShare> predicate);
+        Task DeleteByPredicate(Expression<Func<DeckShare, bool>> predicate);
 
-        Task<bool> ExistsAny(Predicate<DeckShare> predicate);
+        Task<bool> ExistsAny(Expression<Func<DeckShare, bool>> predicate);
     }
 }

@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using StudyDeck.Application.Interfaces;
 using StudyDeck.Domain.Entities;
+using System.Linq.Expressions;
 
 namespace StudyDeck.Infrastructure.Data
 {
@@ -10,24 +11,24 @@ namespace StudyDeck.Infrastructure.Data
         {
         }
 
-        public async Task DeleteByPredicate(Predicate<DeckShare> predicate)
+        public async Task DeleteByPredicate(Expression<Func<DeckShare, bool>> predicate)
         {
-            await _dbSet.Where(ds => predicate(ds)).ExecuteDeleteAsync();
+            await _dbSet.Where(predicate).ExecuteDeleteAsync();
         }
 
-        public async Task<bool> ExistsAny(Predicate<DeckShare> predicate)
+        public async Task<bool> ExistsAny(Expression<Func<DeckShare, bool>> predicate)
         {
-            return await _dbSet.AnyAsync(ds => predicate(ds));
+            return await _dbSet.AnyAsync(predicate);
         }
 
-        public async Task<IEnumerable<DeckShare>> GetAllByPredicate(Predicate<DeckShare> predicate)
+        public async Task<IEnumerable<DeckShare>> GetAllByPredicate(Expression<Func<DeckShare, bool>> predicate)
         {
-            return await _dbSet.Where(ds => predicate(ds)).ToListAsync();
+            return await _dbSet.Where(predicate).ToListAsync();
         }
 
-        public async Task<DeckShare?> GetFirstByPredicate(Predicate<DeckShare> predicate)
+        public async Task<DeckShare?> GetFirstByPredicate(Expression<Func<DeckShare, bool>> predicate)
         {
-            return await _dbSet.FirstOrDefaultAsync(ds => predicate(ds));
+            return await _dbSet.FirstOrDefaultAsync(predicate);
         }
     }
 }

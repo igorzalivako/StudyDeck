@@ -11,6 +11,6 @@ namespace StudyDeck.Application.Interfaces
     {
         Task<Review?> GetUserReviewForCardAsync(Guid userId, Guid cardId);
 
-        Task<IEnumerable<Review>> GetUserReviewsForDeckAsync(Guid userId, Guid deckId);
+        Task<IEnumerable<Review>> GetDeckCardsWithReviews(Guid userId, Guid deckId);
     }
 }

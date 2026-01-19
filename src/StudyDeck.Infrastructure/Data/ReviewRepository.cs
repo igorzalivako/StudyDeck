@@ -17,7 +17,7 @@ namespace StudyDeck.Infrastructure.Data
                 .FirstOrDefaultAsync();
         }
 
-        public async Task<IEnumerable<Review>> GetUserReviewsForDeckAsync(Guid userId, Guid deckId)
+        public async Task<IEnumerable<Review>> GetDeckCardsWithReviews(Guid userId, Guid deckId)
         {
             return await _dbSet
                 .Where(r => r.UserId == userId && r.Card!.DeckId == deckId)
