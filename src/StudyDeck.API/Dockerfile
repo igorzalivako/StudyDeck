@@ -12,19 +12,25 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["StudyDeck/StudyDeck.csproj", "StudyDeck/"]
-RUN dotnet restore "./StudyDeck/StudyDeck.csproj"
+
 COPY . .
-WORKDIR "/src/StudyDeck"
-RUN dotnet build "./StudyDeck.csproj" -c $BUILD_CONFIGURATION -o /app/build
+RUN dotnet restore "src/StudyDeck.API/StudyDeck.API.csproj"
+RUN dotnet restore "src/StudyDeck.Infrastructure/StudyDeck.Infrastructure.csproj"
+
+RUN dotnet build "src/StudyDeck.API/StudyDeck.API.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 # Этот этап используется для публикации проекта службы, который будет скопирован на последний этап
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./StudyDeck.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "src/StudyDeck.API/StudyDeck.API.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS migrations
+WORKDIR /src
+
+RUN dotnet ef database update --project ./src/StudyDeck.Infrastructure --startup-project ./src/StudyDeck.API
 
 # Этот этап используется в рабочей среде или при запуске из VS в обычном режиме (по умолчанию, когда конфигурация отладки не используется)
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
-ENTRYPOINT ["dotnet", "StudyDeck.dll"]
+ENTRYPOINT ["dotnet", "StudyDeck.API.dll"]
