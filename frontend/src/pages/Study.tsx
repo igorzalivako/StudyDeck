@@ -113,59 +113,6 @@ export const Study: React.FC = () => {
           ))}
         </Grid>
       )}
-
-      {/* Quick Study Options */}
-      <Box sx={{ mt: 4 }}>
-        <Typography variant="h5" gutterBottom>
-          Quick Study
-        </Typography>
-        <Grid container spacing={2}>
-          <Grid size = {{ xs: 12, sm: 6, md: 3}}>
-            <Button
-              component={Link}
-              to="/decks"
-              variant="outlined"
-              fullWidth
-              size="large"
-            >
-              All Decks
-            </Button>
-          </Grid>
-          <Grid size = {{ xs: 12, sm: 6, md: 3}}>
-            <Button
-              component={Link}
-              to="/study/new"
-              variant="outlined"
-              fullWidth
-              size="large"
-            >
-              New Cards
-            </Button>
-          </Grid>
-          <Grid size = {{ xs: 12, sm: 6, md: 3}}>
-            <Button
-              component={Link}
-              to="/study/due"
-              variant="outlined"
-              fullWidth
-              size="large"
-            >
-              Due Cards
-            </Button>
-          </Grid>
-          <Grid size = {{ xs: 12, sm: 6, md: 3}}>
-            <Button
-              component={Link}
-              to="/study/hard"
-              variant="outlined"
-              fullWidth
-              size="large"
-            >
-              Hard Cards
-            </Button>
-          </Grid>
-        </Grid>
-      </Box>
     </Box>
   );
 };

@@ -1,3 +1,4 @@
+export { StudySession } from './StudySession';
 export { Home } from './Home';
 export { Login } from './Login';
 export { Register } from './Register';
@@ -6,3 +7,4 @@ export { Decks } from './Decks';
 export { DeckDetail } from './DeckDetail';
 export { Study } from './Study';
 export { Settings } from './Settings';
+export { Shared } from './Shared';

@@ -2,7 +2,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { decksApi } from '../api/decks';
 import { cardsApi } from '../api/cards';
 import { studyApi } from '../api/study';
-import type { CreateCardRequest, SubmitReviewRequest } from '../types';
+import type { Card, CreateCardRequest, DeckPermission, SubmitReviewRequest, UpdateCardRequest } from '../types';
+import { sharesApi } from '../api/shares';
 
 // Decks
 export const useDecks = (page = 1, pageSize = 20) => {
@@ -87,6 +88,20 @@ export const useDeleteCard = (deckId: string) => {
   })
 }
 
+// Хук для обновления карточки
+export const useUpdateCard = (deckId: string, card?: Card) => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: (data: UpdateCardRequest) => 
+      cardsApi.updateCard(deckId, card!.id, data).then(res => res.data.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cards', deckId] });
+      queryClient.invalidateQueries({ queryKey: ['card', deckId, card!.id] });
+    },
+  });
+};
+
 // Study
 export const useStudySession = (deckId: string) => {
   return useQuery({
@@ -105,6 +120,62 @@ export const useSubmitReview = (deckId: string) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['study', deckId, 'next-card'] });
       queryClient.invalidateQueries({ queryKey: ['study', deckId, 'due-cards'] });
+    },
+  });
+};
+
+export const useSharedDecks = () => {
+  return useQuery({
+    queryKey: ['shared-decks'],
+    queryFn: () => sharesApi.getSharedWithMe().then(res => res.data.data || []),
+  });
+};
+
+export const useRemoveShare = (deckId: string, targetUserId: string) => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: () => sharesApi.removeShare(deckId, targetUserId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shared-decks'] });
+    },
+  });
+};
+
+export const useUpdateSharePermission = (deckId: string, targetUserId: string) => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: (permission: number) => 
+      sharesApi.updatePermission(deckId, targetUserId, { newPermission: permission }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shared-decks'] });
+    },
+  });
+};
+
+export const useUserDecks = () => {
+  return useQuery({
+    queryKey: ['user-decks'],
+    queryFn: () => decksApi.getDecks().then(res => res.data.data || []),
+  });
+};
+
+export const usePublicDecks = (page = 1, pageSize = 20) => {
+  return useQuery({
+    queryKey: ['public-decks', page, pageSize],
+    queryFn: () => decksApi.getPublicDecks(page, pageSize).then(res => res.data.data || []),
+  });
+};
+
+export const useShareDeck = () => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: ({ deckId, data }: { deckId: string; data: { targetUserId: string; permission: DeckPermission } }) =>
+      sharesApi.shareDeck(deckId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shared-decks'] });
     },
   });
 };

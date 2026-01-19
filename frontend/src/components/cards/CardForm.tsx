@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import type { CreateCardRequest, UpdateCardRequest, Card } from '../../types';
 import { CardDifficulty } from '../../types';
+import { useCreateCard, useUpdateCard } from '../../hooks/useApi';
  
 interface CardFormProps {
   open: boolean;
@@ -21,6 +22,7 @@ interface CardFormProps {
   onSubmit: (data: CreateCardRequest | UpdateCardRequest) => Promise<void>;
   card?: Card;
   loading?: boolean;
+  deckId?: string;
 }
 
 export const CardForm: React.FC<CardFormProps> = ({
@@ -29,6 +31,7 @@ export const CardForm: React.FC<CardFormProps> = ({
   onSubmit,
   card,
   loading = false,
+  deckId
 }) => {
   const {
     register,
@@ -51,25 +54,37 @@ export const CardForm: React.FC<CardFormProps> = ({
         },
   });
 
-  React.useEffect(() => {
-    if (card) {
-      reset({
-        frontText: card.frontText,
-        backText: card.backText,
-        example: card.example,
-        mediaUrl: card.mediaUrl,
-      });
-    } else {
-      reset({
-        frontText: '',
-        backText: '',
-        example: '',
-        mediaUrl: '',
-      });
+ React.useEffect(() => {
+    if (open) {
+      if (card) {
+        reset({
+          frontText: card.frontText,
+          backText: card.backText,
+          example: card.example,
+          mediaUrl: card.mediaUrl,
+        });
+      } else {
+        reset({
+          frontText: '',
+          backText: '',
+          example: '',
+          mediaUrl: '',
+        });
+      }
     }
-  }, [card, reset]);
+  }, [open, card, reset]);
+
+  const createCard = useCreateCard(deckId!);
+  const updateCard = useUpdateCard(deckId!, card);
 
   const handleFormSubmit = async (data: CreateCardRequest) => {
+    if (card) {
+      await updateCard.mutateAsync(data!);
+    } else {
+      // Создание новой карточки
+      await createCard.mutateAsync(data);
+    }
+    
     await onSubmit(data);
     if (!card) {
       reset();

@@ -22,12 +22,14 @@ import { CardForm } from '../components/cards/CardForm';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DeckForm } from '../components/decks/DeckForm';
 import { ShareDialog } from '../components/shares/ShareDialog';
+import type { Card } from '../types';
 
 export const DeckDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [tabValue, setTabValue] = useState(0);
   const [cardFormOpen, setCardFormOpen] = useState(false);
+  const [editingCard, setEditingCard] = useState<Card | null>(null);
   const [deckFormOpen, setDeckFormOpen] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -45,6 +47,16 @@ export const DeckDetail: React.FC = () => {
 
   const handleTabChange = (_: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
+  };
+
+  const handleEditCard = (card: Card) => {
+    setEditingCard(card);
+    setCardFormOpen(true);
+  };
+
+  const handleCloseCardForm = () => {
+    setCardFormOpen(false);
+    setEditingCard(null);
   };
 
   if (deckLoading) {
@@ -139,6 +151,7 @@ export const DeckDetail: React.FC = () => {
           deckId={id!}
           loading={cardsLoading}
           onCreate={() => setCardFormOpen(true)}
+          onEdit={handleEditCard}
         />
       )}
 
@@ -177,9 +190,12 @@ export const DeckDetail: React.FC = () => {
 
       {/* Dialogs */}
       <CardForm
+        key={editingCard?.id || 'create'}
         open={cardFormOpen}
-        onClose={() => setCardFormOpen(false)}
+        onClose={handleCloseCardForm}
         onSubmit={() => { return Promise.resolve() }}
+        deckId={id}
+        card={editingCard || undefined}
       />
 
       <DeckForm

@@ -47,6 +47,7 @@ export const StudySession: React.FC = () => {
 
     try {
       await submitReview.mutateAsync({
+        deckId: deckId!,
         cardId: currentCard.id, 
         quality
       });

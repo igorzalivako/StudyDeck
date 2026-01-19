@@ -20,7 +20,8 @@ export const Flashcard: React.FC<FlashcardProps> = ({
   isFlipped,
 }) => {
   return (
-    <Box sx={{ position: 'relative', height: 300, perspective: 1000 }}>
+    <Box sx={{ position: 'relative', minHeight: 300, perspective: 1000 }}>
+      {/* Front side */}
       <Fade in={!isFlipped} timeout={300}>
         <Paper
           sx={{
@@ -38,12 +39,18 @@ export const Flashcard: React.FC<FlashcardProps> = ({
           }}
           elevation={3}
         >
-          <Typography variant="h5" component="div" align="center">
+          <Typography 
+            variant="h4" 
+            component="div" 
+            align="center"
+            sx={{ wordBreak: 'break-word' }}
+          >
             {frontText}
           </Typography>
         </Paper>
       </Fade>
       
+      {/* Back side */}
       <Fade in={isFlipped} timeout={300}>
         <Paper
           sx={{
@@ -59,7 +66,13 @@ export const Flashcard: React.FC<FlashcardProps> = ({
           }}
           elevation={3}
         >
-          <Typography variant="h5" component="div" align="center" gutterBottom>
+          <Typography 
+            variant="h4" 
+            component="div" 
+            align="center" 
+            gutterBottom
+            sx={{ wordBreak: 'break-word' }}
+          >
             {backText}
           </Typography>
           
@@ -68,7 +81,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({
               <Typography variant="subtitle2" color="text.secondary" gutterBottom>
                 Example:
               </Typography>
-              <Typography variant="body1" sx={{ fontStyle: 'italic' }}>
+              <Typography variant="body1" sx={{ fontStyle: 'italic', wordBreak: 'break-word' }}>
                 {example}
               </Typography>
             </Box>

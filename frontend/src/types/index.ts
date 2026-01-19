@@ -85,7 +85,6 @@ export interface UpdateCardRequest {
   backText: string;
   example?: string;
   mediaUrl?: string;
-  difficulty: CardDifficulty;
 }
 
 export interface MoveCardRequest {
@@ -109,6 +108,7 @@ export interface Review {
 }
 
 export interface SubmitReviewRequest {
+  deckId: string;
   cardId: string;
   quality: number; // 0-5
 }

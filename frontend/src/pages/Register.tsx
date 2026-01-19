@@ -12,7 +12,7 @@ export const Register: React.FC = () => {
   }
 
   return (
-    <Container maxWidth="sm">
+    <Container maxWidth="sm" >
       <Paper
         elevation={0}
         sx={{

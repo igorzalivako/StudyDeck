@@ -24,11 +24,18 @@ interface DeckListProps {
   decks: Deck[];
   onEdit: (deck: Deck) => void;
   onCreate: () => void;
+  autoCreate?: boolean;
 }
 
-export const DeckList: React.FC<DeckListProps> = ({ decks, onEdit, onCreate }) => {
+export const DeckList: React.FC<DeckListProps> = ({ decks, onEdit, onCreate, autoCreate = false }) => {
   const [deleteId, setDeleteId] = React.useState<string | null>(null);
   const deleteMutation = useDeleteDeck();
+
+  React.useEffect(() => {
+    if (autoCreate) {
+      onCreate();
+    }
+  }, [autoCreate, onCreate]);
 
   const handleDelete = async () => {
     if (deleteId) {
