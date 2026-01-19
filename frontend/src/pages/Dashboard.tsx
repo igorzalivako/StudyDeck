@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Grid,
   Paper,
@@ -15,18 +15,121 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { Link } from 'react-router-dom';
 import { useDecks } from '../hooks/useApi';
+import { studyApi } from '../api/study';
+import type { Deck } from '../types';
+
+interface DeckWithStats extends Deck {
+  dueCardsCount?: number;
+}
+
+interface DashboardStats {
+  totalDecks: number;
+  totalCards: number;
+  totalDueCards: number;
+  studyTimeMinutes: number;
+  decksWithDueCards: number;
+}
 
 export const Dashboard: React.FC = () => {
   const { data: decks = [], isLoading } = useDecks();
 
-  const stats = {
-    totalDecks: decks.length,
-    totalCards: decks.reduce((sum, deck) => sum + deck.cardCount, 0),
-    dueCards: decks.reduce((sum, deck) => sum + Math.floor(deck.cardCount * 0.3), 0), // Пример
-    studyTime: '45 min',
-  };
+  const [, setDecksWithStats] = useState<DeckWithStats[]>([]);
+  const [stats, setStats] = useState<DashboardStats>({
+    totalDecks: 0,
+    totalCards: 0,
+    totalDueCards: 0,
+    studyTimeMinutes: 0,
+    decksWithDueCards: 0,
+  });
+  const [, setLoadingStats] = useState(true);
+  const [, setErrorStats] = useState<string | null>(null);
 
   const recentDecks = decks.slice(0, 3);
+
+  useEffect(() => {
+    const loadDeckStats = async () => {
+      if (decks.length === 0) {
+        setStats({
+          totalDecks: 0,
+          totalCards: 0,
+          totalDueCards: 0,
+          studyTimeMinutes: 0,
+          decksWithDueCards: 0,
+        });
+        setLoadingStats(false);
+        return;
+      }
+
+      setLoadingStats(true);
+      setErrorStats(null);
+
+      try {
+        const decksWithDueCards: DeckWithStats[] = [];
+        let totalDueCards = 0;
+        let decksWithDueCardsCount = 0;
+
+        for (const deck of decks) {
+          try {
+            const response = await studyApi.getDueCards(deck.id);
+            if (response.data.success && response.data.data) {
+              const dueCards = response.data.data;
+              const dueCardsCount = dueCards.length;
+              
+              if (dueCardsCount > 0) {
+                decksWithDueCardsCount++;
+                totalDueCards += dueCardsCount;
+                decksWithDueCards.push({
+                  ...deck,
+                  dueCardsCount,
+                });
+              } else {
+                decksWithDueCards.push({
+                  ...deck,
+                  dueCardsCount: 0,
+                });
+              }
+            }
+          } catch (err) {
+            console.error(`Failed to load due cards for deck ${deck.id}:`, err);
+            decksWithDueCards.push({
+              ...deck,
+              dueCardsCount: 0,
+            });
+          }
+        }
+
+        const sortedDecks = [...decksWithDueCards].sort((a, b) => {
+          const aDue = a.dueCardsCount || 0;
+          const bDue = b.dueCardsCount || 0;
+          return bDue - aDue;
+        });
+
+        const newCardsTime = totalDueCards * 25; 
+        const reviewCardsTime = totalDueCards * 10; 
+        const totalTimeSeconds = newCardsTime + reviewCardsTime;
+        const studyTimeMinutes = Math.ceil(totalTimeSeconds / 60);
+
+        const totalCards = decks.reduce((sum, deck) => sum + deck.cardCount, 0);
+        
+        setStats({
+          totalDecks: decks.length,
+          totalCards,
+          totalDueCards,
+          studyTimeMinutes,
+          decksWithDueCards: decksWithDueCardsCount,
+        });
+
+        setDecksWithStats(sortedDecks);
+      } catch (err) {
+        console.error('Failed to load dashboard stats:', err);
+        setErrorStats('Failed to load study statistics');
+      } finally {
+        setLoadingStats(false);
+      }
+    };
+
+    loadDeckStats();
+  }, [decks]);
 
   return (
     <Box>
@@ -67,7 +170,7 @@ export const Dashboard: React.FC = () => {
                 <TrendingUpIcon color="success" sx={{ mr: 1 }} />
                 <Typography variant="h6">Due Cards</Typography>
               </Box>
-              <Typography variant="h3">{stats.dueCards}</Typography>
+              <Typography variant="h3">{stats.totalDueCards}</Typography>
             </CardContent>
           </Card>
         </Grid>
@@ -79,7 +182,7 @@ export const Dashboard: React.FC = () => {
                 <AccessTimeIcon color="warning" sx={{ mr: 1 }} />
                 <Typography variant="h6">Study Time</Typography>
               </Box>
-              <Typography variant="h3">{stats.studyTime}</Typography>
+              <Typography variant="h3">{stats.studyTimeMinutes} m</Typography>
             </CardContent>
           </Card>
         </Grid>

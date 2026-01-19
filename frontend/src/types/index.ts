@@ -153,3 +153,32 @@ export interface ShareResponse {
   sharedWithUserId: string;
   permission: DeckPermission;
 }
+
+export interface StudyStats {
+  dueCards: number;
+  totalStudyTime: number; // в минутах
+  retentionRate: number;
+  studiedToday: number;
+  deckStats: DeckStudyStats[];
+}
+
+export interface DeckStudyStats {
+  deckId: string;
+  deckTitle: string;
+  dueCards: number;
+  newCards: number;
+  totalCards: number;
+  studiedToday: number;
+  lastStudied?: string;
+}
+
+export interface StudySession {
+  id: string;
+  deckId: string;
+  userId: string;
+  startTime: string;
+  endTime?: string;
+  cardsStudied: number;
+  correctAnswers: number;
+  totalTime: number; // minutes
+}

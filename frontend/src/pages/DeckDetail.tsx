@@ -16,13 +16,13 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SchoolIcon from '@mui/icons-material/School';
 import ShareIcon from '@mui/icons-material/Share';
-import { useDeck, useCards, useDeleteDeck } from '../hooks/useApi';
+import { useDeck, useCards, useDeleteDeck, useUpdateDeck } from '../hooks/useApi';
 import { CardList } from '../components/cards/CardList';
 import { CardForm } from '../components/cards/CardForm';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { DeckForm } from '../components/decks/DeckForm';
 import { ShareDialog } from '../components/shares/ShareDialog';
-import type { Card } from '../types';
+import type { Card, UpdateDeckRequest } from '../types';
 
 export const DeckDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -37,6 +37,7 @@ export const DeckDetail: React.FC = () => {
   const { data: deck, isLoading: deckLoading } = useDeck(id!);
   const { data: cards = [], isLoading: cardsLoading } = useCards(id!);
   const deleteDeck = useDeleteDeck();
+  const updateDeck = useUpdateDeck(deck?.id || '');
 
   const handleDeleteDeck = async () => {
     if (id) {
@@ -58,6 +59,12 @@ export const DeckDetail: React.FC = () => {
     setCardFormOpen(false);
     setEditingCard(null);
   };
+
+    const handleSubmit = async (data: UpdateDeckRequest) => {
+      await updateDeck.mutateAsync(data as UpdateDeckRequest);
+
+      setDeckFormOpen(false);
+    };
 
   if (deckLoading) {
     return (
@@ -201,7 +208,7 @@ export const DeckDetail: React.FC = () => {
       <DeckForm
         open={deckFormOpen}
         onClose={() => setDeckFormOpen(false)}
-        onSubmit={() => { return Promise.resolve() }}
+        onSubmit={ handleSubmit }
         deck={deck}
       />
 

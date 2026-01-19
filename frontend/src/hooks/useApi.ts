@@ -179,3 +179,73 @@ export const useShareDeck = () => {
     },
   });
 };
+
+export const useDeckStats = (deckId: string) => {
+  return useQuery({
+    queryKey: ['deck-stats', deckId],
+    queryFn: async () => {
+      const [deckResponse, dueCardsResponse] = await Promise.all([
+        decksApi.getDeck(deckId),
+        studyApi.getDueCards(deckId),
+      ]);
+      
+      const deck = deckResponse.data.data;
+      const dueCards = dueCardsResponse.data.data || [];
+      
+      return {
+        deck,
+        dueCardsCount: dueCards.length,
+        dueCards,
+      };
+    },
+    enabled: !!deckId,
+  });
+};
+
+// Хук для получения общей статистики
+export const useDashboardStats = () => {
+  const { data: decks = [] } = useDecks();
+  
+  return useQuery({
+    queryKey: ['dashboard-stats', decks.length],
+    queryFn: async () => {
+      const deckStatsPromises = decks.map(async (deck) => {
+        try {
+          const response = await studyApi.getDueCards(deck.id);
+          const dueCards = response.data.data || [];
+          return {
+            deckId: deck.id,
+            dueCardsCount: dueCards.length,
+            cardCount: deck.cardCount,
+          };
+        } catch (error) {
+          console.error(`Failed to load due cards for deck ${deck.id}:`, error);
+          return {
+            deckId: deck.id,
+            dueCardsCount: 0,
+            cardCount: deck.cardCount,
+          };
+        }
+      });
+
+      const deckStats = await Promise.all(deckStatsPromises);
+      
+      const totalDueCards = deckStats.reduce((sum, stat) => sum + stat.dueCardsCount, 0);
+      const totalCards = deckStats.reduce((sum, stat) => sum + stat.cardCount, 0);
+      const decksWithDueCards = deckStats.filter(stat => stat.dueCardsCount > 0).length;
+      
+      // Рассчитываем время изучения: 30 секунд на новую карточку, 15 на повторение
+      const estimatedMinutes = Math.ceil((totalDueCards * 30) / 60);
+      
+      return {
+        totalDecks: decks.length,
+        totalCards,
+        totalDueCards,
+        decksWithDueCards,
+        estimatedStudyMinutes: estimatedMinutes,
+        deckStats,
+      };
+    },
+    enabled: decks.length > 0,
+  });
+};

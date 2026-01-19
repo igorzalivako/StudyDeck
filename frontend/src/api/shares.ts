@@ -19,10 +19,10 @@ export const sharesApi = {
     apiClient.delete<ApiResponse<null>>(`/decks/${deckId}/shares/users/${targetUserId}`),
   
   makePublic: (deckId: string) =>
-    apiClient.post<ApiResponse<null>>(`/decks/${deckId}/shares/make-public`),
+    apiClient.post<ApiResponse<null>>(`shares/decks/${deckId}/make-public`),
   
   makePrivate: (deckId: string) =>
-    apiClient.post<ApiResponse<null>>(`/decks/${deckId}/shares/make-private`),
+    apiClient.post<ApiResponse<null>>(`shares/decks/${deckId}/make-private`),
   
   getShares: (deckId: string) =>
     apiClient.get<ApiResponse<DeckShare[]>>(`/decks/${deckId}/shares/shared-with`),

@@ -84,9 +84,10 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
 
     try {
       if (makePublic) {
-        await sharesApi.makePublic(deckId);
-      } else {
         await sharesApi.makePrivate(deckId);
+      } else {
+        await sharesApi.makePublic(deckId);
+        
       }
       setIsPublic(makePublic);
       setError('');

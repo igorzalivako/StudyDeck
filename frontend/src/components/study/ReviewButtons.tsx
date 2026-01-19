@@ -1,8 +1,6 @@
 import React from 'react';
 import {
   Box,
-  Button,
-  Tooltip,
   Rating,
   Typography,
 } from '@mui/material';
@@ -94,24 +92,7 @@ export const ReviewButtons: React.FC<ReviewButtonsProps> = ({
       <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
         {ratingLabels[hover !== -1 ? hover : 3]}
       </Typography>
-      
-      <Box sx={{ display: 'flex', gap: 2, mt: 3 }}>
-        {[0, 1, 2, 3, 4, 5].map((value) => (
-          <Tooltip key={value} title={ratingLabels[value]}>
-            <Button
-              variant="outlined"
-              onClick={() => onReview(value)}
-              disabled={disabled}
-              sx={{
-                minWidth: 'auto',
-                p: 1.5,
-              }}
-            >
-              {customIcons[value].icon}
-            </Button>
-          </Tooltip>
-        ))}
-      </Box>
+
     </Box>
   );
 };
