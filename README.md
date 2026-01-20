@@ -1,11 +1,11 @@
-# StudyDeck — Intelligent Flashcards with Spaced Repetition
+# StudyDeck - Intelligent Flashcards with Spaced Repetition
 
 ![.NET](https://img.shields.io/badge/.NET-9.0-purple)
 ![React](https://img.shields.io/badge/React-19.2-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.2-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-StudyDeck is a modern, full-stack flashcard application that helps you learn more efficiently using spaced repetition. Create decks, add cards, study with intelligent scheduling, and track your progress—all in one beautiful application.
+StudyDeck is a modern, full-stack flashcard application that helps you learn more efficiently using spaced repetition. Create decks, add cards, study with intelligent scheduling, and track your progress-all in one beautiful application.
 
 ## Features
 
